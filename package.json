@@ -1,0 +1,49 @@
+{
+  "name": "google-photos-mcp",
+  "version": "1.0.0",
+  "description": "Google Photos MCP connector plugin for Grok Bot (official Library API + Picker API).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Rob Brockschmidt",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "bin": {
+    "google-photos-mcp": "./dist/index.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "skills",
+    "mcp.json",
+    "plugin.json",
+    ".cursor-plugin",
+    ".grok-plugin",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "start": "node dist/index.js",
+    "mcp": "tsx src/index.ts",
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.18.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "keywords": [
+    "google-photos",
+    "grok-bot",
+    "cursor",
+    "mcp",
+    "plugin"
+  ]
+}

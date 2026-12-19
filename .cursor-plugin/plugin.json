@@ -1,0 +1,52 @@
+{
+  "name": "google-photos",
+  "displayName": "Google Photos for Grok Bot",
+  "version": "1.0.0",
+  "description": "Connect Grok Bot to Google Photos using the official Library API (uploads, app-created albums) and Picker API (interactive photo/video selection and download).",
+  "author": {
+    "name": "Rob Brockschmidt"
+  },
+  "license": "MIT",
+  "keywords": [
+    "google-photos",
+    "grok-bot",
+    "cursor",
+    "mcp",
+    "picker-api"
+  ],
+  "variables": {
+    "type": "object",
+    "properties": {
+      "GOOGLE_PHOTOS_CLIENT_ID": {
+        "type": "string",
+        "title": "Google OAuth Client ID",
+        "description": "OAuth 2.0 Desktop Client ID from Google Cloud Console. Optional if GOOGLE_PHOTOS_CLIENT_SECRET_JSON_FILE is set."
+      },
+      "GOOGLE_PHOTOS_CLIENT_SECRET": {
+        "type": "string",
+        "title": "Google OAuth Client Secret",
+        "description": "OAuth 2.0 Desktop Client Secret from Google Cloud Console. Never commit this value."
+      },
+      "GOOGLE_PHOTOS_CLIENT_SECRET_JSON_FILE": {
+        "type": "string",
+        "title": "Google OAuth client_secret JSON file path",
+        "description": "Optional path to the downloaded Google Cloud Desktop OAuth client_secret_*.json file."
+      },
+      "GOOGLE_PHOTOS_TOKEN_FILE": {
+        "type": "string",
+        "title": "OAuth token cache file path",
+        "description": "Mode-600 JSON file storing OAuth tokens. Defaults to ~/.config/google-photos-mcp/tokens.json."
+      },
+      "GOOGLE_PHOTOS_DOWNLOAD_DIR": {
+        "type": "string",
+        "title": "Default download directory",
+        "description": "Directory where Picker downloads are saved by default. Defaults to ~/.local/share/google-photos-mcp/downloads."
+      },
+      "GOOGLE_PHOTOS_OAUTH_PORT": {
+        "type": "string",
+        "title": "OAuth loopback callback port",
+        "description": "Localhost port for the OAuth loopback redirect URI. Defaults to 8765."
+      }
+    }
+  }
+}

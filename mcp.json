@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "google-photos": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "./bin/launch-mcp.sh"
+      ],
+      "env": {
+        "GOOGLE_PHOTOS_CLIENT_ID": "${GOOGLE_PHOTOS_CLIENT_ID}",
+        "GOOGLE_PHOTOS_CLIENT_SECRET": "${GOOGLE_PHOTOS_CLIENT_SECRET}",
+        "GOOGLE_PHOTOS_CLIENT_SECRET_JSON_FILE": "${GOOGLE_PHOTOS_CLIENT_SECRET_JSON_FILE}",
+        "GOOGLE_PHOTOS_TOKEN_FILE": "${GOOGLE_PHOTOS_TOKEN_FILE}",
+        "GOOGLE_PHOTOS_DOWNLOAD_DIR": "${GOOGLE_PHOTOS_DOWNLOAD_DIR}",
+        "GOOGLE_PHOTOS_OAUTH_PORT": "${GOOGLE_PHOTOS_OAUTH_PORT}"
+      }
+    }
+  }
+}

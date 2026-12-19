@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-photos",
+  "version": "1.0.0",
+  "description": "Connect Grok Bot to Google Photos using the official Library API (uploads, app-created albums) and Picker API (interactive photo/video selection and download).",
+  "author": {
+    "name": "Rob Brockschmidt"
+  },
+  "license": "MIT",
+  "keywords": [
+    "google-photos",
+    "grok-bot",
+    "cursor",
+    "mcp",
+    "picker-api"
+  ]
+}
