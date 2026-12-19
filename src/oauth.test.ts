@@ -189,3 +189,131 @@ test("loopback HTTP callback server captures /oauth2callback and saves tokens au
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("photos_auth_complete rejects missing or empty OAuth state and keeps the pending session for a valid retry", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gp-state-"));
+  const tokenFile = join(dir, "tokens.json");
+  let exchangeCalls = 0;
+
+  const mockFetch: FetchLike = async () => {
+    exchangeCalls++;
+    return new Response(
+      JSON.stringify({
+        access_token: "state-access-token",
+        refresh_token: "state-refresh-token",
+        expires_in: 3600,
+        scope: DEFAULT_SCOPES.join(" "),
+      }),
+      { status: 200 },
+    );
+  };
+
+  try {
+    const oauth = createOAuthManager(makeConfig(tokenFile), { fetchFn: mockFetch });
+    const started = await oauth.startAuth({ startCallbackServer: false, port: 8765 });
+
+    // Bare code with no state at all
+    await assert.rejects(() => oauth.completeAuth({ code: "bare-code" }), /state is missing or empty/i);
+    // Bare code with an empty / whitespace-only state
+    await assert.rejects(() => oauth.completeAuth({ code: "bare-code", state: "" }), /state is missing or empty/i);
+    await assert.rejects(() => oauth.completeAuth({ code: "bare-code", state: "   " }), /state is missing or empty/i);
+    // Pasted redirect URL with no state parameter
+    await assert.rejects(
+      () => oauth.completeAuth({ redirectUrl: "http://127.0.0.1:8765/oauth2callback?code=bare-code" }),
+      /state is missing or empty/i,
+    );
+    // Pasted redirect URL with an empty state parameter
+    await assert.rejects(
+      () => oauth.completeAuth({ redirectUrl: "http://127.0.0.1:8765/oauth2callback?state=&code=bare-code" }),
+      /state is missing or empty/i,
+    );
+    // Mismatched state is still rejected
+    await assert.rejects(
+      () => oauth.completeAuth({ code: "bare-code", state: "not-the-pending-state" }),
+      /state mismatch/i,
+    );
+
+    assert.equal(exchangeCalls, 0, "No token exchange may happen for rejected completions");
+    assert.equal(oauth.getStatus().hasTokens, false);
+
+    // The pending session survives rejected attempts: code + matching explicit state succeeds
+    const completed = await oauth.completeAuth({ code: "good-code", state: started.state });
+    assert.equal(completed.authenticated, true);
+    assert.equal(exchangeCalls, 1);
+    assert.equal(oauth.getStatus().ready, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("photos_auth_complete accepts a pasted redirect URL whose state matches the pending session", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gp-state-url-"));
+  const tokenFile = join(dir, "tokens.json");
+
+  const mockFetch: FetchLike = async () =>
+    new Response(
+      JSON.stringify({
+        access_token: "url-access-token",
+        refresh_token: "url-refresh-token",
+        expires_in: 3600,
+        scope: DEFAULT_SCOPES.join(" "),
+      }),
+      { status: 200 },
+    );
+
+  try {
+    const oauth = createOAuthManager(makeConfig(tokenFile), { fetchFn: mockFetch });
+    const started = await oauth.startAuth({ startCallbackServer: false, port: 8765 });
+    const completed = await oauth.completeAuth({
+      redirectUrl: `http://127.0.0.1:8765/oauth2callback?state=${started.state}&code=url-code`,
+    });
+    assert.equal(completed.authenticated, true);
+    assert.equal(oauth.getStatus().ready, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("loopback callback rejects requests with missing, empty, or mismatched state and still completes with the matching state", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gp-cb-state-"));
+  const tokenFile = join(dir, "tokens.json");
+  let exchangeCalls = 0;
+
+  const mockFetch: FetchLike = async () => {
+    exchangeCalls++;
+    return new Response(
+      JSON.stringify({
+        access_token: "cb-state-access-token",
+        refresh_token: "cb-state-refresh-token",
+        expires_in: 3600,
+        scope: DEFAULT_SCOPES.join(" "),
+      }),
+      { status: 200 },
+    );
+  };
+
+  const oauth = createOAuthManager(makeConfig(tokenFile), { fetchFn: mockFetch });
+  try {
+    const started = await oauth.startAuth({ port: 0, startCallbackServer: true });
+    assert.equal(started.callbackServerListening, true);
+
+    for (const query of ["?code=cb-code", "?state=&code=cb-code", "?state=wrong-state&code=cb-code"]) {
+      const resp = await fetch(`${started.redirectUri}${query}`);
+      assert.equal(resp.status, 400, `Expected rejection for callback ${query}`);
+      const html = await resp.text();
+      assert.match(html, /Authorization failed/i);
+      assert.match(html, /state/i);
+    }
+    assert.equal(exchangeCalls, 0, "No token exchange may happen for rejected callbacks");
+    assert.equal(oauth.getStatus().hasTokens, false);
+
+    const ok = await fetch(`${started.redirectUri}?state=${started.state}&code=cb-code`);
+    assert.equal(ok.status, 200);
+    assert.match(await ok.text(), /Google Photos connected/i);
+    assert.equal(exchangeCalls, 1);
+    assert.equal(oauth.getStatus().ready, true);
+  } finally {
+    await oauth.closeCallbackServer();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

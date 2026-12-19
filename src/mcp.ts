@@ -144,7 +144,7 @@ export function createGooglePhotosMcpServer(
     {
       title: "Complete Google Photos OAuth",
       description:
-        "Finish the Google Photos OAuth PKCE flow by exchanging an authorization code or pasted full redirect URL for tokens and saving them to the mode-600 token file.",
+        "Finish the Google Photos OAuth PKCE flow by exchanging an authorization code or pasted full redirect URL for tokens and saving them to the mode-600 token file. Requires the OAuth state from the pending photos_auth_start session (inside redirectUrl or as state); a missing, empty, or mismatched state is rejected.",
       inputSchema: {
         code: z.string().min(1).optional().describe("Authorization code from Google OAuth redirect."),
         redirectUrl: z
@@ -152,7 +152,7 @@ export function createGooglePhotosMcpServer(
           .min(1)
           .optional()
           .describe("Full pasted redirect URL (http://127.0.0.1:<port>/oauth2callback?state=...&code=...)."),
-        state: z.string().min(1).optional().describe("Optional state parameter to validate against the pending session."),
+        state: z.string().min(1).optional().describe("State parameter to validate against the pending session. Required unless redirectUrl already includes a non-empty state."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },

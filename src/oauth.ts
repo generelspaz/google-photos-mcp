@@ -207,7 +207,13 @@ export function createOAuthManager(
       throw new Error("Provide either 'code' or 'redirectUrl' containing the OAuth authorization code.");
     }
 
-    if (returnedState && returnedState !== pendingAuth.state) {
+    if (!returnedState) {
+      throw new Error(
+        "OAuth state is missing or empty. photos_auth_complete requires the state from the pending session: pass the full redirect URL (including ?state=...&code=...) as redirectUrl, or pass code together with state. Re-run photos_auth_start if you no longer have the state.",
+      );
+    }
+
+    if (returnedState !== pendingAuth.state) {
       throw new Error("OAuth state mismatch. Re-run photos_auth_start and complete with the matching redirect URL.");
     }
 
@@ -358,7 +364,7 @@ export function createOAuthManager(
 
     const instructions = callbackServerListening
       ? `Open authUrl in your browser and approve access. If you are on the machine running this server, the callback to ${redirectUri} will complete automatically. If you authorize from another device, your browser will redirect to a dead ${redirectUri}?state=...&code=... page. Copy that full URL from the address bar and pass it to photos_auth_complete.`
-      : `Open authUrl in your browser and approve access. After approval, copy the full ${redirectUri}?state=...&code=... URL from your browser address bar (or just the 'code' query param) and pass it to photos_auth_complete.`;
+      : `Open authUrl in your browser and approve access. After approval, copy the full ${redirectUri}?state=...&code=... URL from your browser address bar (or the 'code' query param together with the 'state' query param) and pass it to photos_auth_complete. The state is required and must match this session.`;
 
     return {
       authUrl,
