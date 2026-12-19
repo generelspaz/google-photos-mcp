@@ -4,6 +4,15 @@ A stdio [Model Context Protocol](https://modelcontextprotocol.io) server for Goo
 
 It is packaged as a plugin for Grok Bot and other MCP hosts, and works with any MCP client that can launch a stdio server.
 
+## Safety architecture
+
+The server is built so an agent gets only the access a task needs, and so credentials stay on the machine that runs it.
+
+- **Least-privilege media access through the Picker API.** Reading from the user's existing library goes through a Picker session. The user opens `pickerUri` in Google Photos and selects items by hand, and the server can list and download only what was selected in that session. `photos_picker_delete_session` removes the session afterwards. The server never browses the full library.
+- **App-scoped Library API boundaries.** The Library API scopes requested are `photoslibrary.appendonly`, `photoslibrary.readonly.appcreateddata`, and `photoslibrary.edit.appcreateddata`. Library API calls can read and change only albums and media items created by this app. `photos_album_remove_items` takes items out of an album and does not delete them from the library. The bundled skill in [`skills/google-photos/SKILL.md`](skills/google-photos/SKILL.md) also tells the agent to confirm with the user before uploading files or changing albums.
+- **Local secret and token isolation.** Authorization uses OAuth 2.0 with PKCE (S256), so an intercepted authorization code cannot be exchanged without the code verifier held in the server process. The callback server listens only on `127.0.0.1` and shuts down after 5 minutes. Tokens are written atomically to a mode `600` file, by default `~/.config/google-photos-mcp/tokens.json`, outside the repository, and `.gitignore` excludes `.env`, `secrets/`, and `tokens.json`. Concurrent refreshes are serialized through a mutex so one refresh runs at a time. After startup the server deletes the client credential variables from its own environment. `photos_auth_status` reports configuration state without returning secrets or tokens, and credentials are not stored in code.
+- **Automated verification.** `npm run typecheck`, `npm run build`, and `npm test` run without credentials or network calls to Google. The tests cover config loading, token file permissions, the PKCE flow, the loopback callback, token refresh, Picker download host checks, and serialized uploads. A live stdio smoke test starts the server through `bin/launch-mcp.sh`, checks that all 19 tools are registered, and calls `photos_auth_status`.
+
 ## What it does
 
 - **Picker API** (scope `photospicker.mediaitems.readonly`): creates a picker session, gives the user a `pickerUri` to open in Google Photos, polls until they finish selecting, lists the selected items, downloads them with OAuth authorization, and deletes the session afterwards. This is the only supported way to read items from the user's existing library.
